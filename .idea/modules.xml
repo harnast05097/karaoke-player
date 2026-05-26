@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/pethon_task.iml" filepath="$PROJECT_DIR$/.idea/pethon_task.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/karaoke-player.iml" filepath="$PROJECT_DIR$/.idea/karaoke-player.iml" />
     </modules>
   </component>
 </project>

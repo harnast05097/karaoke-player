@@ -48,7 +48,6 @@ def test_handle_playing_logic_exit_by_escape(app):
     """Тест  выхода из режима игры по esc."""
     app.state = "PLAYING"
     event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)
-
     with patch('pygame.mixer.music.stop') as mock_stop:
         app.handle_playing_logic([event], back_rect=None)
         assert mock_stop.called
@@ -76,7 +75,6 @@ def test_run_in_playing_state(app):
     pygame.event.get = MagicMock(
         side_effect=[[], [pygame.event.Event(pygame.QUIT)]]
     )
-
     with patch('pygame.display.flip'), patch('sys.exit'):
         app.run()
     app.handle_playing_logic.assert_called_once()
