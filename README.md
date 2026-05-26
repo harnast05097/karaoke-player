@@ -1,2 +1,0 @@
-# karaoke-player
-караоке
