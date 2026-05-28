@@ -111,7 +111,6 @@ class KaraokeRenderer:
 
             curr_y += 15
 
-        # Отрисовка кнопки «Назад»
         back_rect = pygame.Rect(20, 20, 50, 40)
         is_hover = back_rect.collidepoint(mouse_pos)
         btn_color = colors["hover"] if is_hover else colors["panel"]
