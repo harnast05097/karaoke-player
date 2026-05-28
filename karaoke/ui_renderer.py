@@ -1,8 +1,8 @@
-"""Модуль, отвечающий за вывод графики на экран."""
 import pygame
 
 
 class KaraokeRenderer:
+
     def __init__(self, screen, fonts):
         self.screen = screen
         self.font_main = fonts["main"]
@@ -11,18 +11,23 @@ class KaraokeRenderer:
     def draw_background(
         self, bg_image, is_playing, alpha, width, height, dark_bg
     ):
-        """Отрисовывает фоновое изображение и подложку."""
-        if bg_image:
-            self.screen.blit(bg_image, (0, 0))
-            overlay = pygame.Surface((width, height))
-            overlay.fill((15, 15, 15) if is_playing else (0, 0, 0))
-            overlay.set_alpha(alpha)
-            self.screen.blit(overlay, (0, 0))
-        else:
+        """Отрисовывает фоновое изображение и затемняющую подложку."""
+        if not bg_image:
             self.screen.fill(dark_bg)
+            return
+        self.screen.blit(bg_image, (0, 0))
+        overlay = pygame.Surface((width, height))
+        if is_playing:
+            overlay_color = (15, 15, 15)
+        else:
+            overlay_color = (0, 0, 0)
+
+        overlay.fill(overlay_color)
+        overlay.set_alpha(alpha)
+        self.screen.blit(overlay, (0, 0))
 
     def draw_menu(self, songs_list, scroll_y, width, height, cls):
-        """Отрисовывает главное меню со списком треков."""
+        """Отрисовывает главное меню со списком доступных треков."""
         song_rects = []
         mouse_pos = pygame.mouse.get_pos()
 
@@ -30,78 +35,74 @@ class KaraokeRenderer:
             y_pos = 120 + i * 65 + scroll_y
             rect = pygame.Rect(80, y_pos, width - 160, 50)
 
-            if 120 <= rect.bottom and rect.top <= height - 20:
-                hover = rect.collidepoint(mouse_pos)
-                pygame.draw.rect(
-                    self.screen,
-                    cls["hover"] if hover else cls["panel"],
-                    rect,
-                    border_radius=8
-                )
-                txt = self.font_main.render(
-                    f"{i + 1}. {song}",
-                    True,
-                    cls["yellow"] if hover else cls["white"]
-                )
-                self.screen.blit(
-                    txt,
-                    (
-                        rect.x + 20,
-                        rect.y + (rect.height - txt.get_height()) // 2
-                    )
-                )
-                song_rects.append((rect, song))
+            is_visible = 120 <= rect.bottom and rect.top <= height - 20
+            if not is_visible:
+                continue
+
+            hover = rect.collidepoint(mouse_pos)
+            rect_color = cls["hover"] if hover else cls["panel"]
+            text_color = cls["yellow"] if hover else cls["white"]
+            pygame.draw.rect(
+                self.screen, rect_color, rect, border_radius=8
+            )
+            txt = self.font_main.render(f"{i + 1}. {song}", True, text_color)
+            text_x = rect.x + 20
+            text_y = rect.y + (rect.height - txt.get_height()) // 2
+            self.screen.blit(txt, (text_x, text_y))
+            song_rects.append((rect, song))
 
         header_bg = pygame.Surface((width, 110), pygame.SRCALPHA)
         header_bg.fill((10, 10, 10, 100))
         self.screen.blit(header_bg, (0, 0))
 
         title = self.font_menu.render("ВЫБЕРИТЕ ПЕСНЮ:", True, cls["white"])
-        self.screen.blit(title, (width // 2 - title.get_width() // 2, 40))
-
+        title_x = width // 2 - title.get_width() // 2
+        self.screen.blit(title, (title_x, 40))
         if not songs_list:
-            self.screen.blit(
-                self.font_main.render(
-                    "Папка /songs пуста!", True, (200, 50, 50)
-                ),
-                (100, 200)
+            error_txt = self.font_main.render(
+                "Папка /songs пуста!", True, (200, 50, 50)
             )
+            self.screen.blit(error_txt, (100, 200))
+
         return song_rects
 
-    def draw_lyrics_and_button(self, lyrics, elapsed, scroll_y, height, colors):
-        """Отрисовывает текст песни и кнопку возврата."""
-        curr_y, active_y = 0, None
+    def draw_lyrics_and_button(self, lyrics, elapse, scroll_y, height, colors):
+        """Отрисовывает текст песни с таймингами и кнопку «Назад»."""
+        curr_y = 0
+        active_y = None
+        mouse_pos = pygame.mouse.get_pos()
+
         for item in lyrics:
-            is_active = (
-                item["start"] <= elapsed <= item["start"] + item["duration"]
+            is_active = item["start"] <= elapse <= (
+                item["start"] + item["duration"]
             )
-            color = colors["yellow"] if is_active else (
-                colors["gray"] if elapsed > item["start"] else colors["white"]
-            )
-            txt = self.font_main.render(item["word"], True, color)
 
             if is_active:
+                color = colors["yellow"]
                 active_y = curr_y
+            elif elapse > item["start"]:
+                color = colors["gray"]
+            else:
+                color = colors["white"]
+
+            txt = self.font_main.render(item["word"], True, color)
             if 0 <= curr_y + scroll_y <= height:
                 self.screen.blit(txt, (60, curr_y + scroll_y))
+
             curr_y += 45
 
         back_rect = pygame.Rect(20, 20, 50, 40)
-        is_hover = back_rect.collidepoint(pygame.mouse.get_pos())
+        is_hover = back_rect.collidepoint(mouse_pos)
+        btn_color = colors["hover"] if is_hover else colors["panel"]
+        arrow_color = colors["yellow"] if is_hover else colors["white"]
+
         pygame.draw.rect(
-            self.screen,
-            colors["hover"] if is_hover else colors["panel"],
-            back_rect,
-            border_radius=5
+            self.screen, btn_color, back_rect, border_radius=5
         )
-        arrow = self.font_main.render(
-            "←", True, colors["yellow"] if is_hover else colors["white"]
-        )
-        self.screen.blit(
-            arrow,
-            (
-                back_rect.centerx - arrow.get_width() // 2,
-                back_rect.centery - arrow.get_height() // 2 - 2
-            )
-        )
+
+        arrow = self.font_main.render("←", True, arrow_color)
+        arrow_x = back_rect.centerx - arrow.get_width() // 2
+        arrow_y = back_rect.centery - arrow.get_height() // 2 - 2
+        self.screen.blit(arrow, (arrow_x, arrow_y))
+
         return active_y, back_rect

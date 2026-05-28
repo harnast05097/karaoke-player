@@ -104,16 +104,16 @@ def test_draw_lyrics_timings(mock_mouse, setup_renderer):
     ]
 
     active_y, _ = renderer.draw_lyrics_and_button(
-        lyrics, elapsed=5.0, scroll_y=250, height=600, colors=colors
+        lyrics, elapse=5.0, scroll_y=250, height=600, colors=colors
     )
     assert active_y is None
 
     active_y, _ = renderer.draw_lyrics_and_button(
-        lyrics, elapsed=11.0, scroll_y=250, height=600, colors=colors
+        lyrics, elapse=11.0, scroll_y=250, height=600, colors=colors
     )
     assert active_y == 0
 
     active_y, _ = renderer.draw_lyrics_and_button(
-        lyrics, elapsed=21.0, scroll_y=250, height=600, colors=colors
+        lyrics, elapse=21.0, scroll_y=250, height=600, colors=colors
     )
     assert active_y == 45
