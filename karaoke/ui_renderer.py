@@ -67,30 +67,51 @@ class KaraokeRenderer:
         return song_rects
 
     def draw_lyrics_and_button(self, lyrics, elapse, scroll_y, height, colors):
-        """Отрисовывает текст песни с таймингами и кнопку «Назад»."""
+        """Отрисовывает текст песни и кнопку «Назад»."""
         curr_y = 0
         active_y = None
         mouse_pos = pygame.mouse.get_pos()
 
+        max_text_width = 580
+
         for item in lyrics:
             is_active = item["start"] <= elapse <= (
-                item["start"] + item["duration"]
+                    item["start"] + item["duration"]
             )
 
             if is_active:
                 color = colors["yellow"]
-                active_y = curr_y
             elif elapse > item["start"]:
                 color = colors["gray"]
             else:
                 color = colors["white"]
 
-            txt = self.font_main.render(item["word"], True, color)
-            if 0 <= curr_y + scroll_y <= height:
-                self.screen.blit(txt, (60, curr_y + scroll_y))
+            words = item["word"].split(' ')
+            lines = []
+            current_line = ""
 
-            curr_y += 45
+            for word in words:
+                test_line = f"{current_line} {word}".strip()
+                if self.font_main.size(test_line)[0] <= max_text_width:
+                    current_line = test_line
+                else:
+                    lines.append(current_line)
+                    current_line = word
+            if current_line:
+                lines.append(current_line)
 
+            if is_active:
+                active_y = curr_y
+
+            for line in lines:
+                txt = self.font_main.render(line, True, color)
+                if 0 <= curr_y + scroll_y <= height:
+                    self.screen.blit(txt, (60, curr_y + scroll_y))
+                curr_y += 35
+
+            curr_y += 15
+
+        # Отрисовка кнопки «Назад»
         back_rect = pygame.Rect(20, 20, 50, 40)
         is_hover = back_rect.collidepoint(mouse_pos)
         btn_color = colors["hover"] if is_hover else colors["panel"]
