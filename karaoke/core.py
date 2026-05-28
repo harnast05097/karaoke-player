@@ -5,7 +5,8 @@ import re
 
 class KaraokeCore:
     def __init__(self, songs_dir="songs"):
-        self.songs_dir = songs_dir
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        self.songs_dir = os.path.join(current_dir, songs_dir)
         os.makedirs(self.songs_dir, exist_ok=True)
 
     def get_songs(self):

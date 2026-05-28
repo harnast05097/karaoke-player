@@ -5,7 +5,8 @@ import pygame
 from core import KaraokeCore
 from ui_renderer import KaraokeRenderer
 
-SONGS_DIR = "songs"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SONGS_DIR = os.path.join(BASE_DIR, "songs")
 BACKGROUND_IMG = os.path.join(SONGS_DIR, "background.jpg")
 SCREEN_W, SCREEN_H = 700, 600
 
