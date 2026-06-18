@@ -217,11 +217,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# PyCharm: игнорируем локальную историю и воркспейс, но оставляем структуру проекта
-.idea/workspace.xml
-.idea/dictionaries/
-.idea/shelf/
-.idea/caches/
-.idea/indexLayout.xml
-!.idea/*.iml
+.idea/
 
