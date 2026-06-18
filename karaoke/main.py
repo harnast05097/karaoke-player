@@ -253,40 +253,49 @@ class KaraokeApp:
         is_hovered = back_rect.collidepoint(mouse_pos) if back_rect else False
 
         for event in events:
-            match event:
-                # Нажатие кнопки Назад мышкой или ESC на клавиатуре
-                case pygame.event.Event(type=pygame.MOUSEBUTTONDOWN, button=1) if is_hovered:
-                    if self.stream:
-                        self.stream.stop()
-                    exit_to_menu = True
+            match event.type:
+                case pygame.MOUSEBUTTONDOWN if event.button == 1:
+                    if is_hovered:
+                        if self.stream:
+                            self.stream.stop()
+                        exit_to_menu = True
+                    else:
+                        match self.renderer.check_control_clicks(event.pos):
+                            case "speed_up":
+                                self.speed_factor = round(
+                                    min(1.8, self.speed_factor + 0.2), 1
+                                )
+                            case "speed_down":
+                                self.speed_factor = round(
+                                    max(0.8, self.speed_factor - 0.2), 1
+                                )
+                            case "pitch_up":
+                                self.pitch_factor = min(
+                                    6, self.pitch_factor + 1
+                                )
+                            case "pitch_down":
+                                self.pitch_factor = max(
+                                    -6, self.pitch_factor - 1
+                                )
 
-                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_ESCAPE):
-                    if self.stream:
-                        self.stream.stop()
-                    exit_to_menu = True
-
-                # Клик по кнопкам аудио-интерфейса
-                case pygame.event.Event(type=pygame.MOUSEBUTTONDOWN, button=1, pos=click_pos):
-                    match self.renderer.check_control_clicks(click_pos):
-                        case "speed_up":
-                            self.speed_factor = round(min(1.8, self.speed_factor + 0.2), 1)
-                        case "speed_down":
-                            self.speed_factor = round(max(0.8, self.speed_factor - 0.2), 1)
-                        case "pitch_up":
+                case pygame.KEYDOWN:
+                    match event.key:
+                        case pygame.K_ESCAPE:
+                            if self.stream:
+                                self.stream.stop()
+                            exit_to_menu = True
+                        case pygame.K_UP:
+                            self.speed_factor = round(
+                                min(1.8, self.speed_factor + 0.2), 1
+                            )
+                        case pygame.K_DOWN:
+                            self.speed_factor = round(
+                                max(0.8, self.speed_factor - 0.2), 1
+                            )
+                        case pygame.K_RIGHTBRACKET:
                             self.pitch_factor = min(6, self.pitch_factor + 1)
-                        case "pitch_down":
+                        case pygame.K_LEFTBRACKET:
                             self.pitch_factor = max(-6, self.pitch_factor - 1)
-
-                # Управление с клавиатуры
-                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_UP):
-                    self.speed_factor = round(min(1.8, self.speed_factor + 0.2), 1)
-                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_DOWN):
-                    self.speed_factor = round(max(0.8, self.speed_factor - 0.2), 1)
-                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_RIGHTBRACKET):
-                    self.pitch_factor = min(6, self.pitch_factor + 1)
-                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_LEFTBRACKET):
-                    self.pitch_factor = max(-6, self.pitch_factor - 1)
-
         if exit_to_menu:
             self.save_recording()
             self.state = "MENU"
@@ -338,24 +347,27 @@ class KaraokeApp:
                 events = pygame.event.get()
 
                 for event in events:
-                    match event:
-                        case pygame.event.Event(type=pygame.QUIT):
+                    match event.type:
+                        case pygame.QUIT:
                             if self.stream:
                                 self.stream.stop()
                             pygame.quit()
                             sys.exit()
 
-                        case pygame.event.Event(type=pygame.MOUSEWHEEL, y=scroll_val) if self.state == "MENU":
-                            self.menu_scroll_y += scroll_val * 30
+                        case pygame.MOUSEWHEEL if self.state == "MENU":
+                            self.menu_scroll_y += event.y * 30
                             limit = (len(self.songs_list) * 65) - 400
                             max_scr = max(0, limit)
-                            self.menu_scroll_y = max(-max_scr, min(0, self.menu_scroll_y))
+                            self.menu_scroll_y = max(
+                                -max_scr, min(0, self.menu_scroll_y)
+                            )
 
-                        case pygame.event.Event(type=pygame.MOUSEBUTTONDOWN, button=1, pos=click_pos) if self.state == "MENU":
+                        case pygame.MOUSEBUTTONDOWN if (
+                                event.button == 1 and self.state == "MENU"
+                        ):
                             for rect, song in song_rects:
-                                if rect.collidepoint(click_pos):
+                                if rect.collidepoint(event.pos):
                                     self.start_song(song)
-
                 if self.state == "MENU":
                     self.renderer.draw_background(
                         self.bg_image,
