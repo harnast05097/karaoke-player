@@ -90,7 +90,8 @@ class KaraokeApp:
         return shifted.astype(np.float32)
 
     def _audio_callback(self, indata, outdata, frames, time, status):
-        if self.audio_data is None or self.audio_position >= len(self.audio_data):
+        if (self.audio_data is None or
+                self.audio_position >= len(self.audio_data)):
             outdata.fill(0)
             self.recorded_chunks.append(indata.copy())
             return
@@ -115,7 +116,9 @@ class KaraokeApp:
 
         latency_ms = 380
         shift_samples = int((latency_ms / 1000.0) * self.sample_rate)
-        past_music = self.music_history[-(frames + shift_samples):-shift_samples]
+        past_music = self.music_history[
+            -(frames + shift_samples):-shift_samples
+        ]
 
         if len(past_music) != frames:
             past_music = current_music
@@ -142,10 +145,13 @@ class KaraokeApp:
                 all_files = os.listdir(SONGS_DIR)
                 img_extensions = ('.jpg', '.jpeg', '.png')
                 for file in all_files:
-                    if file.lower().endswith(img_extensions) and file.lower() != "background.jpg":
+                    is_bg = file.lower() == "background.jpg"
+                    if file.lower().endswith(img_extensions) and not is_bg:
                         path = os.path.join(SONGS_DIR, file)
                         img = pygame.image.load(path).convert()
-                        scaled = pygame.transform.scale(img, (SCREEN_W, SCREEN_H))
+                        scaled = pygame.transform.scale(
+                            img, (SCREEN_W, SCREEN_H)
+                        )
                         self.slides.append(scaled)
                 random.shuffle(self.slides)
             except Exception:
@@ -154,7 +160,9 @@ class KaraokeApp:
         if not self.slides and os.path.exists(BACKGROUND_IMG):
             try:
                 img = pygame.image.load(BACKGROUND_IMG).convert()
-                self.slides.append(pygame.transform.scale(img, (SCREEN_W, SCREEN_H)))
+                self.slides.append(
+                    pygame.transform.scale(img, (SCREEN_W, SCREEN_H))
+                )
             except pygame.error:
                 pass
 
@@ -170,14 +178,18 @@ class KaraokeApp:
         now = pygame.time.get_ticks()
         if now - self.slide_timer > self.slide_duration:
             self.slide_timer = now
-            self.current_slide_idx = (self.current_slide_idx + 1) % len(self.slides)
+            self.current_slide_idx = (
+                (self.current_slide_idx + 1) % len(self.slides)
+            )
             self.fade_alpha = 0
 
         if self.fade_alpha < 255:
             self.fade_alpha = min(255, self.fade_alpha + 15)
 
         next_img = self.slides[self.current_slide_idx]
-        prev_img = self.slides[(self.current_slide_idx - 1) % len(self.slides)]
+        prev_img = self.slides[
+            (self.current_slide_idx - 1) % len(self.slides)
+        ]
 
         self.bg_image = prev_img.copy()
         temp_surface = next_img.copy()
@@ -201,7 +213,9 @@ class KaraokeApp:
             mp3_path = os.path.join(SONGS_DIR, f"{song_name}.mp3")
             self.audio_data, self.sample_rate = sf.read(mp3_path)
 
-            self.music_history = np.zeros((self.sample_rate * 2, 2), dtype=np.float32)
+            self.music_history = np.zeros(
+                (self.sample_rate * 2, 2), dtype=np.float32
+            )
 
             self.stream = sd.Stream(
                 samplerate=self.sample_rate,
@@ -226,47 +240,51 @@ class KaraokeApp:
             filename = f"rec_{self.current_song}.wav"
             save_path = os.path.join(RECORD_DIR, filename)
             sf.write(save_path, final_mix, self.sample_rate)
-            print(f"Запись сохранена")
+            print("Запись сохранена")
         except Exception as e:
             print(f"Не удалось сохранить запись: {e}")
         self.recorded_chunks = []
 
     def handle_playing_logic(self, events, back_rect):
-        exit_to_menu = self.audio_data is not None and self.audio_position >= len(self.audio_data)
+        exit_to_menu = (self.audio_data is not None and
+                        self.audio_position >= len(self.audio_data))
 
         mouse_pos = pygame.mouse.get_pos()
         is_hovered = back_rect.collidepoint(mouse_pos) if back_rect else False
 
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and is_hovered:
-                if self.stream:
-                    self.stream.stop()
-                exit_to_menu = True
+            match event:
+                # Нажатие кнопки Назад мышкой или ESC на клавиатуре
+                case pygame.event.Event(type=pygame.MOUSEBUTTONDOWN, button=1) if is_hovered:
+                    if self.stream:
+                        self.stream.stop()
+                    exit_to_menu = True
 
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                if self.stream:
-                    self.stream.stop()
-                exit_to_menu = True
+                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_ESCAPE):
+                    if self.stream:
+                        self.stream.stop()
+                    exit_to_menu = True
 
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                clicked_action = self.renderer.check_control_clicks(event.pos)
-                if clicked_action == "speed_up":
+                # Клик по кнопкам аудио-интерфейса
+                case pygame.event.Event(type=pygame.MOUSEBUTTONDOWN, button=1, pos=click_pos):
+                    match self.renderer.check_control_clicks(click_pos):
+                        case "speed_up":
+                            self.speed_factor = round(min(1.8, self.speed_factor + 0.2), 1)
+                        case "speed_down":
+                            self.speed_factor = round(max(0.8, self.speed_factor - 0.2), 1)
+                        case "pitch_up":
+                            self.pitch_factor = min(6, self.pitch_factor + 1)
+                        case "pitch_down":
+                            self.pitch_factor = max(-6, self.pitch_factor - 1)
+
+                # Управление с клавиатуры
+                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_UP):
                     self.speed_factor = round(min(1.8, self.speed_factor + 0.2), 1)
-                elif clicked_action == "speed_down":
+                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_DOWN):
                     self.speed_factor = round(max(0.8, self.speed_factor - 0.2), 1)
-                elif clicked_action == "pitch_up":
+                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_RIGHTBRACKET):
                     self.pitch_factor = min(6, self.pitch_factor + 1)
-                elif clicked_action == "pitch_down":
-                    self.pitch_factor = max(-6, self.pitch_factor - 1)
-
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_UP:
-                    self.speed_factor = round(min(1.8, self.speed_factor + 0.2), 1)
-                elif event.key == pygame.K_DOWN:
-                    self.speed_factor = round(max(0.8, self.speed_factor - 0.2), 1)
-                elif event.key == pygame.K_RIGHTBRACKET:
-                    self.pitch_factor = min(6, self.pitch_factor + 1)
-                elif event.key == pygame.K_LEFTBRACKET:
+                case pygame.event.Event(type=pygame.KEYDOWN, key=pygame.K_LEFTBRACKET):
                     self.pitch_factor = max(-6, self.pitch_factor - 1)
 
         if exit_to_menu:
@@ -294,8 +312,13 @@ class KaraokeApp:
         )
 
         if new_back_rect:
-            back_rect.x, back_rect.y, back_rect.width, back_rect.height = new_back_rect
-        self.renderer.draw_audio_controls(self.speed_factor, self.pitch_factor, COLORS)
+            back_rect.x, back_rect.y, back_rect.width, back_rect.height = (
+                new_back_rect.x, new_back_rect.y,
+                new_back_rect.width, new_back_rect.height
+            )
+        self.renderer.draw_audio_controls(
+            self.speed_factor, self.pitch_factor, COLORS
+        )
         self.renderer.draw_recording_indicator(SCREEN_H)
 
         if active_y is not None:
@@ -315,22 +338,22 @@ class KaraokeApp:
                 events = pygame.event.get()
 
                 for event in events:
-                    if event.type == pygame.QUIT:
-                        if self.stream:
-                            self.stream.stop()
-                        pygame.quit()
-                        sys.exit()
+                    match event:
+                        case pygame.event.Event(type=pygame.QUIT):
+                            if self.stream:
+                                self.stream.stop()
+                            pygame.quit()
+                            sys.exit()
 
-                    if self.state == "MENU":
-                        if event.type == pygame.MOUSEWHEEL:
-                            self.menu_scroll_y += event.y * 30
+                        case pygame.event.Event(type=pygame.MOUSEWHEEL, y=scroll_val) if self.state == "MENU":
+                            self.menu_scroll_y += scroll_val * 30
                             limit = (len(self.songs_list) * 65) - 400
                             max_scr = max(0, limit)
                             self.menu_scroll_y = max(-max_scr, min(0, self.menu_scroll_y))
 
-                        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                        case pygame.event.Event(type=pygame.MOUSEBUTTONDOWN, button=1, pos=click_pos) if self.state == "MENU":
                             for rect, song in song_rects:
-                                if rect.collidepoint(event.pos):
+                                if rect.collidepoint(click_pos):
                                     self.start_song(song)
 
                 if self.state == "MENU":
