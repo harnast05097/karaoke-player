@@ -147,7 +147,7 @@ def test_audio_callback_mixing_and_stereo(app):
 
 def test_start_song_missing_file(app):
     """Проверка отката в меню, если файл песни не найден."""
-    with patch('soundfile.read', side_effect=Exception("File not found")):
+    with patch('soundfile.read', side_effect=OSError("File not found")):
         app.start_song("broken_track")
         assert app.state == "MENU"
 

@@ -1,1 +1,5 @@
-pygame
+pygame>=2.6
+numpy>=1.26
+sounddevice>=0.5
+SoundFile>=0.12
+pytest>=8.0

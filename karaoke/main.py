@@ -1,5 +1,6 @@
 import os
 import sys
+import logging
 import pygame
 import sounddevice as sd
 import soundfile as sf
@@ -13,6 +14,21 @@ SONGS_DIR = os.path.join(BASE_DIR, "songs")
 BACKGROUND_IMG = os.path.join(SONGS_DIR, "background.jpg")
 RECORD_DIR = os.path.join(SONGS_DIR, "recordings")
 os.makedirs(RECORD_DIR, exist_ok=True)
+
+logger = logging.getLogger(__name__)
+
+
+def configure_logging():
+    """Настраивает вывод ошибок в консоль и файл karaoke.log."""
+    log_path = os.path.join(BASE_DIR, "karaoke.log")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=[
+            logging.StreamHandler(),
+            logging.FileHandler(log_path, encoding="utf-8"),
+        ],
+    )
 
 SCREEN_W, SCREEN_H = 700, 600
 
@@ -37,7 +53,7 @@ class KaraokeApp:
             pygame.init()
             self.screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
         except pygame.error as e:
-            print(f"Ошибка инициализации медиасистемы: {e}")
+            logger.exception("Ошибка инициализации медиасистемы")
             sys.exit(1)
 
         pygame.display.set_caption("Karaoke Player")
@@ -148,14 +164,21 @@ class KaraokeApp:
                     is_bg = file.lower() == "background.jpg"
                     if file.lower().endswith(img_extensions) and not is_bg:
                         path = os.path.join(SONGS_DIR, file)
-                        img = pygame.image.load(path).convert()
-                        scaled = pygame.transform.scale(
-                            img, (SCREEN_W, SCREEN_H)
-                        )
-                        self.slides.append(scaled)
+                        try:
+                            img = pygame.image.load(path).convert()
+                            scaled = pygame.transform.scale(
+                                img, (SCREEN_W, SCREEN_H)
+                            )
+                            self.slides.append(scaled)
+                        except (pygame.error, OSError):
+                            logger.exception("Не удалось загрузить фоновое изображение: %s", path)
                 random.shuffle(self.slides)
-            except Exception:
-                pass
+            except FileNotFoundError:
+                logger.warning("Папка с фоновыми изображениями не найдена: %s", SONGS_DIR)
+            except PermissionError:
+                logger.exception("Нет доступа к папке с фоновыми изображениями: %s", SONGS_DIR)
+            except OSError:
+                logger.exception("Не удалось прочитать папку с фоновыми изображениями: %s", SONGS_DIR)
 
         if not self.slides and os.path.exists(BACKGROUND_IMG):
             try:
@@ -163,8 +186,8 @@ class KaraokeApp:
                 self.slides.append(
                     pygame.transform.scale(img, (SCREEN_W, SCREEN_H))
                 )
-            except pygame.error:
-                pass
+            except (pygame.error, OSError):
+                logger.exception("Не удалось загрузить стандартный фон: %s", BACKGROUND_IMG)
 
         if self.slides:
             self.bg_image = self.slides[0]
@@ -228,8 +251,14 @@ class KaraokeApp:
             self.state = "PLAYING"
             self.scroll_y = 250
             self.last_active_y = 0
-        except Exception as e:
-            print(f"Ошибка воспроизведения трека {song_name}: {e}")
+        except (
+            OSError,
+            RuntimeError,
+            ValueError,
+            sf.LibsndfileError,
+            sd.PortAudioError,
+        ):
+            logger.exception("Ошибка воспроизведения трека %s", song_name)
             self.state = "MENU"
 
     def save_recording(self):
@@ -240,9 +269,9 @@ class KaraokeApp:
             filename = f"rec_{self.current_song}.wav"
             save_path = os.path.join(RECORD_DIR, filename)
             sf.write(save_path, final_mix, self.sample_rate)
-            print("Запись сохранена")
-        except Exception as e:
-            print(f"Не удалось сохранить запись: {e}")
+            logger.info("Запись сохранена: %s", save_path)
+        except (OSError, ValueError, sf.LibsndfileError):
+            logger.exception("Не удалось сохранить запись для песни %s", self.current_song)
         self.recorded_chunks = []
 
     def handle_playing_logic(self, events, back_rect):
@@ -391,7 +420,7 @@ class KaraokeApp:
                 self.clock.tick(30)
 
         except pygame.error as e:
-            print(f"Сбой графического движка: {e}")
+            logger.exception("Сбой графического движка")
             if self.stream:
                 self.stream.stop()
             pygame.quit()
@@ -399,4 +428,5 @@ class KaraokeApp:
 
 
 if __name__ == "__main__":
+    configure_logging()
     KaraokeApp().run()
